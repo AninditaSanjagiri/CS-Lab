@@ -8,6 +8,7 @@ import Home from './pages/Home'
 import DomainPage from './pages/Domain'
 import ProjectUniverse from './pages/ProjectUniverse'
 import NotFound from './pages/NotFound'
+import Profile from './pages/Profile'
 import InformationPage, { informationRoutes, informationSeo } from './pages/Information'
 import SiteFooter from './components/SiteFooter'
 import AccountRequiredModal from './components/AccountRequiredModal'
@@ -46,7 +47,7 @@ function Analytics(){
   const choose=value=>{try{localStorage.setItem(CONSENT_KEY,value)}catch{};if(value==='accepted'&&consent!=='accepted')consentCycle++;consentRef.current=value;setConsent(value);setAnalyticsChoice(value==='accepted');setManage(false)}
   return <aside className="analytics-consent" role="dialog" aria-modal="true" aria-labelledby="analytics-title" aria-describedby="analytics-description"><div className="analytics-consent-copy"><strong id="analytics-title">{manage?'ANALYTICS PREFERENCES':'YOUR CHOICE, YOUR DATA.'}</strong><p id="analytics-description">Essential functionality is always active for authentication and site operation. Optional analytics help us understand how visitors use CS Lab and remain disabled until you agree. We do not use advertising or marketing tracking.</p>{manage&&<div className="analytics-category"><strong>ESSENTIAL — ALWAYS ON</strong><span>Authentication, security and core site features.</span><strong>OPTIONAL ANALYTICS — {analyticsChoice?'ON':'OFF'}</strong><span>Firebase Analytics and, when configured, Vercel Web Analytics.</span><label><input type="checkbox" checked={analyticsChoice} onChange={event=>setAnalyticsChoice(event.target.checked)}/> Allow optional analytics</label></div>}</div>{!manage&&<button onClick={()=>choose('rejected')}>REJECT OPTIONAL ANALYTICS</button>}{!manage&&<button onClick={()=>setManage(true)}>MANAGE PREFERENCES</button>}<button className="consent-primary" onClick={()=>choose(manage?(analyticsChoice?'accepted':'rejected'):'accepted')}>{manage?'SAVE PREFERENCES':'ACCEPT ANALYTICS'}</button>{manage&&<button onClick={()=>setManage(false)}>CLOSE</button>}</aside>
 }
-function Seo({title,description}) {
+function Seo({title,description,noindex=false}) {
   useEffect(()=>{
     document.title = title
     let meta = document.querySelector('meta[name="description"]')
@@ -62,7 +63,10 @@ function Seo({title,description}) {
     let ogd=document.querySelector('meta[property="og:description"]')
     if (!ogd) { ogd=document.createElement('meta'); ogd.setAttribute('property','og:description'); document.head.appendChild(ogd) }
     ogd.content=description
-  },[title,description])
+    let robots=document.querySelector('meta[name="robots"]')
+    if(noindex){if(!robots){robots=document.createElement('meta');robots.name='robots';document.head.appendChild(robots)}robots.content='noindex,nofollow'}
+    else robots?.remove()
+  },[title,description,noindex])
   return null
 }
 function ScrollManager(){
@@ -92,10 +96,10 @@ function DisciplineRoute(){
 }
 function RoadmapRoute({track}){const navigate=useNavigate();return <><Seo title={`${track.title} | CS Lab`} description={track.description}/><DomainPage key={track.id} domainId={track.id} domain={track} onBack={()=>navigate('/')}/></>}
 function Shell(){
-  const {loading,closeAccountPrompt}=useAuth(), navigate=useNavigate(), location=useLocation()
+  const {loading,closeAccountPrompt,logout}=useAuth(), navigate=useNavigate(), location=useLocation()
   const [minimumElapsed,setMinimumElapsed]=useState(false)
   useEffect(()=>{const timer=window.setTimeout(()=>setMinimumElapsed(true),700);return()=>window.clearTimeout(timer)},[])
-  const titles={'/':'YOUR ENGINEERING JOURNEY','/ai-roadmap':'AI ENGINEERING ROADMAP','/data-engineering-roadmap':'DATA ENGINEERING ROADMAP','/projects':'THE PROJECT UNIVERSE'}
+  const titles={'/':'YOUR ENGINEERING JOURNEY','/ai-roadmap':'AI ENGINEERING ROADMAP','/data-engineering-roadmap':'DATA ENGINEERING ROADMAP','/projects':'THE PROJECT UNIVERSE','/profile':'MY PROFILE'}
   if(loading||!minimumElapsed) return <div className="loading-screen" role="status" aria-live="polite"><div className="loading-orbit" aria-hidden="true"><span>✳</span></div><span className="loading-mark">CS<span>✳</span>LAB</span><div className="loading-progress" aria-hidden="true"><i/></div><p>GETTING YOUR LAB READY…</p></div>
   if(location.pathname==='/auth') return <><Analytics/><AuthScreen/></>
   const publicPaths=[...informationRoutes.map(path=>`/${path}`)]
@@ -107,6 +111,7 @@ function Shell(){
     <Route path="/ai-roadmap" element={<RoadmapRoute track={roadmaps[0]}/>}/>
     <Route path="/data-engineering-roadmap" element={<RoadmapRoute track={roadmaps[1]}/>}/>
     <Route path="/projects" element={<><Seo title="Project Universe | CS Lab" description="Build playful and ambitious projects inspired by games, fantasy worlds, music, film and cricket. Map every build to real engineering concepts."/><ProjectUniverse/></>}/>
+    <Route path="/profile" element={<><Seo title="My Profile | CS Lab" description="View your private CS Lab learning progress, project submissions and account information." noindex/><Profile onAuthenticate={mode=>onAuthenticate(mode)} onSignOut={logout}/></>}/>
     {informationRoutes.map(page=>{const [title,description]=informationSeo[page];return <Route key={page} path={`/${page}`} element={<><Seo title={title} description={description}/><InformationPage page={page}/></>}/>})}
     <Route path="*" element={<NotFound/>}/>
   </Routes></main><SiteFooter/><AccountRequiredModal onAuthenticate={onAuthenticate}/></div>
