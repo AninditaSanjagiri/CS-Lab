@@ -12,19 +12,20 @@ const links = [
   {number:'06',label:'ABOUT CS LAB',path:'/about'}
 ]
 
-export default function Header({onHome,activeTitle,onNavigate}) {
+export default function Header({onHome,activeTitle,onNavigate,onAuthenticate}) {
   const [open,setOpen] = useState(false)
   const [closing,setClosing] = useState(false)
   const triggerRef = useRef(null)
   const closeRef = useRef(null)
   const dialogRef = useRef(null)
   const {user,logout,firebaseConfigured} = useAuth()
-  const {exportProgress,syncState} = useProgress()
+  const {exportProgress,syncState,isAuthenticated,requestAccount} = useProgress()
   const closeMenu = () => {
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) setOpen(false)
     else setClosing(true)
   }
   const download = () => {
+    if(!isAuthenticated){requestAccount();return}
     const blob = new Blob([exportProgress()],{type:'application/json'})
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -91,8 +92,9 @@ export default function Header({onHome,activeTitle,onNavigate}) {
       <button className="wordmark" onClick={onHome}>CS<span>✳</span>LAB<span className="wordmark-dot">.</span></button>
       <div className="header-center">{activeTitle || 'YOUR ENGINEERING JOURNEY'}</div>
       <div className="header-actions">
-        <span className="sync-label"><i className={`sync-dot ${syncState==='offline'?'sync-offline':''}`}/>{firebaseConfigured?(user?(syncState==='saving'?'SAVING…':syncState==='offline'?'OFFLINE':'CLOUD SYNC'):'NOT SIGNED IN'):'LOCAL PREVIEW'}</span>
-        <button className="icon-button" title="Export progress" onClick={download}><Download size={17}/></button>
+        <span className="sync-label"><i className={`sync-dot ${syncState==='offline'?'sync-offline':''}`}/>{firebaseConfigured?(user?(syncState==='saving'?'SAVING…':syncState==='offline'?'OFFLINE':'CLOUD SYNC'):'GUEST MODE'):'LOCAL PREVIEW'}</span>
+        {firebaseConfigured&&!user&&<button className="guest-account-action" onClick={()=>onAuthenticate?.('login')}><span>SIGN IN</span><span className="guest-account-wide"> / CREATE ACCOUNT</span></button>}
+        <button className="icon-button" title={isAuthenticated?'Export progress':'Sign in to export progress'} aria-label={isAuthenticated?'Export progress':'Sign in to export progress'} onClick={download}><Download size={17}/></button>
         {firebaseConfigured&&user&&<button className="icon-button desktop-logout" title="Sign out" onClick={logout}><LogOut size={17}/></button>}
         <button ref={triggerRef} className="icon-button menu-trigger" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls="site-navigation-overlay" onClick={()=>open?closeMenu():(setClosing(false),setOpen(true))}>{open?<X size={25}/>:<Menu size={25}/>}</button>
       </div>
@@ -108,6 +110,7 @@ export default function Header({onHome,activeTitle,onNavigate}) {
           <div><span>POLICIES</span><strong><a href="/privacy">PRIVACY</a> · <a href="/terms">TERMS</a></strong></div>
           <div><span>CONTACT</span><strong><a href="mailto:anindita.sanjagiri@gmail.com">ANINDITA.SANJAGIRI@GMAIL.COM</a></strong></div>
           {firebaseConfigured&&user&&<button onClick={logout}>SIGN OUT ↗</button>}
+          {firebaseConfigured&&!user&&<button onClick={()=>onAuthenticate?.('signup')}>CREATE ACCOUNT ↗</button>}
         </div>
     </div>}
   </>
